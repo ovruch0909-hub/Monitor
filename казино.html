@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameHub Casino v1.9 Beta</title>
+    <style>
+        :root {
+            --gold: #ffcc00;
+            --dark-blue: #0a192f;
+            --glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            background-color: var(--dark-blue);
+            color: white;
+            font-family: 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .logo {
+            width: 120px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 0 20px rgba(255, 204, 0, 0.3);
+        }
+
+        /* Игровое табло */
+        .slot-machine {
+            background: radial-gradient(circle, #222, #000);
+            border: 4px solid var(--gold);
+            border-radius: 25px;
+            padding: 40px;
+            margin-bottom: 25px;
+            min-width: 300px;
+            text-align: center;
+            box-shadow: 0 0 30px #000, inset 0 0 20px #444;
+        }
+
+        #display {
+            font-size: 70px;
+            letter-spacing: 15px;
+            min-height: 85px;
+            transition: transform 0.1s;
+        }
+
+        .balance-display {
+            color: var(--gold);
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        /* Сетка управления */
+        .controls-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .btn {
+            background: var(--glass);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+            transition: 0.2s;
+            color: white;
+        }
+
+        .btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: var(--gold);
+            transform: scale(1.02);
+        }
+
+        .btn:active { transform: scale(0.98); }
+
+        .btn img {
+            width: 35px;
+            height: 35px;
+            margin-right: 15px;
+            object-fit: contain;
+        }
+
+        .btn span {
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .btn-main {
+            grid-column: span 2;
+            background: linear-gradient(180deg, #ffcc0033, transparent);
+            border: 2px solid var(--gold);
+            justify-content: center;
+        }
+
+        /* Админ-панель (скрытая) */
+        #admin-panel {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #111;
+            padding: 30px;
+            border: 2px solid red;
+            z-index: 100;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <img src="Version/1.9%20beta/Version.png" class="logo" alt="Logo">
+    
+    <div class="balance-display">Баланс: <span id="money">1000</span>💰</div>
+
+    <div class="slot-machine">
+        <div id="display">🎰 🎰 🎰</div>
+    </div>
+
+    <div class="controls-grid">
+        
+        <div class="btn btn-main" onclick="spin()">
+            <img src="assets/кнопки/Крутити.jpeg" alt="Spin">
+            <span>Крутити (100💰)</span>
+        </div>
+
+        <div class="btn" onclick="togglePlay()">
+            <img src="assets/кнопки/Грати.jpeg" alt="Play">
+            <span id="play-status">Статус: Очікування</span>
+        </div>
+
+        <div class="btn" onclick="addMoney()">
+            <img src="assets/кнопки/Баланс.png" alt="Balance">
+            <span>Поповнити баланс</span>
+        </div>
+
+        <div class="btn" onclick="alert('Налаштування: Звук [ON], Швидкість [FAST]')">
+            <img src="assets/кнопки/Налаштування.png" alt="Settings">
+            <span>Налаштування</span>
+        </div>
+
+        <div class="btn" onclick="showAdmin()">
+            <img src="assets/кнопки/Адмін.png" alt="Admin">
+            <span>Адмін Панель</span>
+        </div>
+
+        <div class="btn" onclick="exitGame()">
+            <img src="assets/кнопки/Вихід.png" alt="Exit">
+            <span>Закрити гру</span>
+        </div>
+
+    </div>
+
+    <div id="admin-panel">
+        <h3>🚨 ADMIN MODE</h3>
+        <button onclick="setJackpot()">Ввімкнути Джекпот</button>
+        <button onclick="document.getElementById('admin-panel').style.display='none'">Закрити</button>
+    </div>
+
+    <script>
+        let balance = 1000;
+        let isPlaying = false;
+        let jackpotMode = false;
+        const symbols = ['💎', '💰', '7️⃣', '🍒', '🍋', '⭐'];
+        const display = document.getElementById('display');
+        const moneyLabel = document.getElementById('money');
+
+        function spin() {
+            if (balance < 100) {
+                alert("Недостатньо грошей!");
+                return;
+            }
+
+            balance -= 100;
+            updateUI();
+            
+            // Анимация вращения
+            let spins = 0;
+            const interval = setInterval(() => {
+                display.innerText = [
+                    symbols[Math.floor(Math.random() * symbols.length)],
+                    symbols[Math.floor(Math.random() * symbols.length)],
+                    symbols[Math.floor(Math.random() * symbols.length)]
+                ].join(' ');
+                spins++;
+                if (spins > 10) {
+                    clearInterval(interval);
+                    checkWin();
+                }
+            }, 50);
+        }
+
+        function checkWin() {
+            let res = jackpotMode ? ['7️⃣', '7️⃣', '7️⃣'] : display.innerText.split(' ');
+            if (jackpotMode) display.innerText = '7️⃣ 7️⃣ 7️⃣';
+
+            if (res[0] === res[1] && res[1] === res[2]) {
+                alert("ПЕРЕМОГА! +500💰");
+                balance += 500;
+            }
+            updateUI();
+        }
+
+        function updateUI() {
+            moneyLabel.innerText = balance;
+        }
+
+        function addMoney() {
+            balance += 500;
+            alert("Рахунок поповнено на 500💰");
+            updateUI();
+        }
+
+        function togglePlay() {
+            isPlaying = !isPlaying;
+            document.getElementById('play-status').innerText = isPlaying ? "Статус: У ГРІ" : "Статус: Очікування";
+        }
+
+        function showAdmin() {
+            const pass = prompt("Введіть пароль адміна:");
+            if (pass === "1234") {
+                document.getElementById('admin-panel').style.display = 'block';
+            } else {
+                alert("Невірний пароль!");
+            }
+        }
+
+        function setJackpot() {
+            jackpotMode = true;
+            alert("Режим Джекпоту активовано!");
+        }
+
+        function exitGame() {
+            if (confirm("Ви дійсно хочете вийти?")) {
+                document.body.innerHTML = "<h1 style='text-align:center; margin-top:100px;'>Гру завершено.</h1>";
+            }
+        }
+    </script>
+</body>
+</html>
+
